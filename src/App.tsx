@@ -63,6 +63,18 @@ const keyToInitials: Record<AgentKey, 'EA' | 'RA'> = { email: 'EA', research: 'R
 function now() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
 function uid() { return Math.random().toString(36).slice(2) }
 
+function linkify(text: string): React.ReactNode {
+  const urlRegex = /(https?:\/\/[^\s]+)/g
+  const parts = text.split(urlRegex)
+  return parts.map((part, i) =>
+    /^https?:\/\//.test(part)
+      ? <a key={i} href={part} target="_blank" rel="noopener noreferrer"
+           style={{ color: C.blueDark, textDecoration: 'underline', wordBreak: 'break-all' }}>
+          {part}
+        </a>
+      : <React.Fragment key={i}>{part}</React.Fragment>
+  )
+}
 // --- Dynamic outcome builder ---
 
 function agentLine(agent: AgentKey, level: Level, context: 'trust' | 'control'): string {
@@ -676,7 +688,7 @@ export default function App() {
                 if (msg.agent === 'SYSTEM') {
                   return (
                     <div key={msg.id} className="fade-in" style={{ textAlign: 'center', padding: '10px 16px', background: C.white, borderRadius: 10, border: msg.border || `1px solid ${C.border}`, fontSize: 12, color: C.charcoal, fontStyle: 'italic' }}>
-                      {msg.text}
+                      {linkify(msg.text)}
                     </div>
                   )
                 }
@@ -692,7 +704,7 @@ export default function App() {
                           <span style={{ fontWeight: 700, fontSize: 11 }}>You</span>
                         </div>
                         <div style={{ background: C.black, color: C.white, borderRadius: '10px 0 10px 10px', padding: '9px 13px', fontSize: 12, lineHeight: 1.6, maxWidth: '85%' }}>
-                          {msg.text}
+                          {linkify(msg.text)}
                         </div>
                       </div>
                     </div>
@@ -709,7 +721,7 @@ export default function App() {
                         <span style={{ fontSize: 10, color: C.greyLight }}>{msg.time}</span>
                       </div>
                       <div style={{ background: C.white, borderRadius: '0 10px 10px 10px', padding: '9px 13px', fontSize: 12, lineHeight: 1.6, border: msg.border || `1px solid ${C.border}`, color: C.charcoal }}>
-                        {msg.text}
+                        {linkify(msg.text)}
                       </div>
                     </div>
                   </div>
