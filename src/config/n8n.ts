@@ -57,6 +57,8 @@ export interface N8NAIPayload {
 
 export interface N8NAIResponse {
   chatLine: string
+  model?: string
+  route?: string
 }
 
 // Synchronous call (unlike triggerN8N) — the app needs the AI-generated line

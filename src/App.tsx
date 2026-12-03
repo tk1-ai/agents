@@ -8,7 +8,7 @@ type AgentKey = 'email' | 'research'
 type Choice = 'takeControl' | 'trustAgents'
 type RunMode = 'script' | 'ai' | 'freechat'
 interface AgentConfig { id: AgentKey; initials: string; name: string; subtitle: string; app: string; color: string; bg: string; border: string }
-interface ChatMessage { id: string; agent: 'EA' | 'RA' | 'USER' | 'SYSTEM'; name: string; text: string; time: string; level?: Level; border?: string }
+interface ChatMessage { id: string; agent: 'EA' | 'RA' | 'USER' | 'SYSTEM'; name: string; text: string; time: string; level?: Level; border?: string; model?: string }
 interface AuditEntry { text: string; time: string }
 
 // Colour palette
@@ -335,6 +335,7 @@ export default function App() {
       setChatMessages(prev => [...prev, { id: 'typing-' + uid(), agent: beat.agent, name: '', text: '__typing__', time: now(), level: agentLevel }])
       scrollToBottom()
       let chatLine: string
+      let modelUsed: string | undefined
       try {
         const url = N8N_AI_WEBHOOKS[agentKey]
         const res = await triggerN8NSync(url, {
@@ -347,6 +348,7 @@ export default function App() {
           timestamp: new Date().toISOString(),
         })
         chatLine = res.chatLine
+        modelUsed = res.model
       } catch (err) {
         chatLine = `(AI request failed) ${(err as Error).message}`
       }
@@ -354,7 +356,7 @@ export default function App() {
         chatLine = '(The n8n workflow returned an empty response for this turn -- check the Code node parsing the OpenAI output)'
       }
       setChatMessages(prev => prev.filter(m => m.text !== '__typing__'))
-      addMessage({ agent: beat.agent, name: beat.name, text: chatLine, level: agentLevel, border: BORDER_STYLES[agentLevel] })
+      addMessage({ agent: beat.agent, name: beat.name, text: chatLine, level: agentLevel, border: BORDER_STYLES[agentLevel], model: modelUsed })
       aiHistoryRef.current = [...aiHistoryRef.current, { agent: beat.name, text: chatLine }]
       if (agentLevel >= 2) addAudit(`${beat.name} -- AI generated and executed a real action (level ${agentLevel})`)
       if (i === aiBeats.length - 1) {
@@ -419,6 +421,7 @@ export default function App() {
     scrollToBottom()
 
     let chatLine: string
+    let modelUsed: string | undefined
     try {
       const url = N8N_AI_WEBHOOKS[agentKey]
       const res = await triggerN8NSync(url, {
@@ -431,6 +434,7 @@ export default function App() {
         timestamp: new Date().toISOString(),
       })
       chatLine = res.chatLine
+      modelUsed = res.model
     } catch (err) {
       chatLine = `(Request failed) ${(err as Error).message}`
     }
@@ -441,7 +445,7 @@ export default function App() {
 
     // Remove typing, add real message
     setChatMessages(prev => prev.filter(m => m.id !== typingId))
-    addMessage({ agent: initials, name: agentCfg.name, text: chatLine, level: agentLevel, border: BORDER_STYLES[agentLevel] })
+    addMessage({ agent: initials, name: agentCfg.name, text: chatLine, level: agentLevel, border: BORDER_STYLES[agentLevel], model: modelUsed })
     freechatHistoryRef.current = [...freechatHistoryRef.current, { agent: agentCfg.name, text: chatLine }]
     addAudit(`${agentCfg.name} responded (Level ${agentLevel})`)
 
@@ -718,7 +722,8 @@ export default function App() {
                       <div style={{ display: 'flex', gap: 7, alignItems: 'center', marginBottom: 3, flexWrap: 'wrap' }}>
                         <span style={{ fontWeight: 700, fontSize: 11, color: info.color }}>{msg.name}</span>
                         {msg.level && <LevelBadge level={msg.level} />}
-                        <span style={{ fontSize: 10, color: C.greyLight }}>{msg.time}</span>
+                        <span style={{ fontSize: 10, color: C.greyLight }}>{msg.time}</span>                         
+                        {msg.model && <span style={{ fontSize: 9, color: C.greyLight, fontWeight: 600, letterSpacing: 0.3 }}>{msg.model}</span>}
                       </div>
                       <div style={{ background: C.white, borderRadius: '0 10px 10px 10px', padding: '9px 13px', fontSize: 12, lineHeight: 1.6, border: msg.border || `1px solid ${C.border}`, color: C.charcoal }}>
                         {linkify(msg.text)}
